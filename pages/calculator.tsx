@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 type Operator = '+' | '-' | '*' | '/';
 
@@ -26,6 +26,14 @@ const Calculator: React.FC = () => {
     setFirstValue(null);
     setOperator(null);
     setWaitingForSecondValue(false);
+  };
+
+  const backspace = () => {
+    setDisplay((prev) => {
+      if (waitingForSecondValue) return '0';
+      if (prev.length <= 1) return '0';
+      return prev.slice(0, -1);
+    });
   };
 
   const performOperation = (a: number, b: number, op: Operator) => {
@@ -79,14 +87,39 @@ const Calculator: React.FC = () => {
       } as const;
       const mapped = opMap[content] || op;
       // Normalize to one of '+','-','*','/'
-      const normalized: Operator = mapped === '*' || mapped === '/' || mapped === '+' || mapped === '-' ? (mapped as Operator) : (op as Operator);
+      const normalized: Operator = (mapped === '*' || mapped === '/' || mapped === '+' || mapped === '-') ? (mapped as Operator) : (op as Operator);
       handleOperator(normalized);
     }
   };
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const key = e.key;
+      if (/\d/.test(key)) {
+        inputDigit(key);
+      } else if (key === '.') {
+        inputDot();
+      } else if (key === 'Enter' || key === '=') {
+        handleEquals();
+      } else if (key === 'Backspace') {
+        backspace();
+      } else if (key === 'Escape') {
+        clearAll();
+      } else if ('+-*/'.includes(key) || key === 'x' || key === 'X') {
+        const map: Record<string, Operator> = { '+': '+', '-': '-', '*': '*', '/': '/', 'x': '*', 'X': '*' };
+        const opChar = map[key] ?? key;
+        if ('+-*/'.includes(opChar)) {
+          handleOperator(opChar as Operator);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [display, firstValue, operator, waitingForSecondValue]);
+
   const buttons = [
     'C', '(', ')'
-  ]; // basic scaffold; we will rely on digits and ops in JSX below
+  ]; // basic scaffold; keyboard handles digits and ops
 
   return (
     <div style={{ maxWidth: 320, margin: '40px auto', fontFamily: 'Arial, sans-serif' }}>
@@ -109,7 +142,7 @@ const Calculator: React.FC = () => {
           })}
         </div>
       </div>
-      <p style={{ textAlign: 'center', color: '#666', marginTop: 8 }}>Tip: Use the on-screen buttons to compute simple expressions.</p>
+      <p style={{ textAlign: 'center', color: '#666', marginTop: 8 }}>Tip: Use the on-screen buttons or your keyboard to compute expressions.</p>
     </div>
   );
 };
